@@ -1,13 +1,15 @@
 
 # Security Log Analyzer
 
-A Python-based security log analysis project designed to identify suspicious SSH authentication activity and demonstrate practical DevSecOps security controls using GitHub Actions.
+A Python-based security log analysis project that identifies suspicious SSH authentication activity and demonstrates the integration of security controls into a practical DevSecOps workflow.
 
 The project analyzes SSH authentication logs, counts failed login attempts, and detects potential brute-force activity using configurable thresholds and time windows.
 
-It also implements automated testing, security scanning, and branch protection as part of a secure development workflow.
+It also integrates automated unit testing, Static Application Security Testing (SAST), secrets scanning, Software Composition Analysis (SCA), and branch protection using GitHub Actions.
 
-> **Project Status:** Educational DevSecOps project. Not intended for production deployment without further hardening and validation.
+> **Project Status:** Educational DevSecOps project. The analyzer is not intended for production security monitoring without further development, hardening, and validation.
+
+---
 
 ## Features
 
@@ -17,32 +19,33 @@ It also implements automated testing, security scanning, and branch protection a
 - Identify failed SSH password authentication attempts.
 - Extract source IPv4 addresses.
 - Count failed login attempts per IP address.
-- Display results in the terminal.
+- Display authentication failure statistics in the terminal.
 
 ### Brute-Force Detection
 
 - Detect potentially suspicious repeated SSH login failures.
-- Apply configurable detection thresholds.
-- Use configurable time windows.
+- Support configurable detection thresholds and time windows.
 - Track failed attempts separately for each source IP.
 - Generate console-based security alerts.
-- Avoid generating multiple alerts for the same IP during one analysis run.
+- Avoid duplicate alerts for the same IP during a single analysis run.
 
 ### DevSecOps Integration
 
 - Automated Python unit testing.
 - GitHub Actions continuous integration.
-- Static Application Security Testing (SAST) using Bandit.
+- SAST using Bandit.
 - Secrets scanning using Gitleaks.
-- Software Composition Analysis (SCA) using pip-audit.
-- Branch protection through GitHub Rulesets.
-- Required CI checks before merging into the protected branch.
+- Dependency vulnerability scanning using pip-audit.
+- Branch protection using GitHub Rulesets.
+- Required CI status checks before merging.
+
+---
 
 ## Tech Stack
 
 | Category | Technology |
 |----------|------------|
-| Programming Language | Python |
+| Programming Language | Python 3 |
 | Version Control | Git |
 | Repository Hosting | GitHub |
 | CI Automation | GitHub Actions |
@@ -51,6 +54,8 @@ It also implements automated testing, security scanning, and branch protection a
 | Secrets Scanning | Gitleaks |
 | SCA | pip-audit |
 | Branch Protection | GitHub Rulesets |
+
+---
 
 ## Project Structure
 
@@ -76,40 +81,50 @@ security-log-analyzer/
 |-- README.md
 ```
 
+---
+
 ## How It Works
 
-### 1. Log Parsing
+### 1. SSH Log Parsing
 
-The analyzer reads SSH authentication logs and searches for failed password authentication events.
+The analyzer reads SSH authentication logs and searches for entries containing failed password authentication events.
 
-It extracts the source IPv4 address from matching log entries and counts the number of failed attempts associated with each address.
+It extracts source IPv4 addresses from matching entries and counts failed authentication attempts for each address.
+
+The `analyze_logs()` function uses Python's `Counter` to track failed login attempts.
 
 ### 2. Brute-Force Detection
 
-The detection function examines failed authentication attempts within a configurable time window.
+The `detect_brute_force()` function evaluates repeated failed authentication attempts within a configurable time window.
 
-Default configuration:
+**Default detection configuration:**
 
-| Parameter | Default Value |
-|-----------|---------------|
+| Parameter | Value |
+|-----------|-------|
 | Failed Login Threshold | 3 attempts |
 | Detection Window | 5 minutes |
 | Detection Scope | Per source IP |
 | Alert Output | Terminal |
 
-A potential brute-force alert is generated when an IP reaches the configured threshold within the time window.
+When an IP address reaches the configured number of failed login attempts within the detection window, the analyzer generates a potential brute-force alert.
 
-The implementation uses Python's `deque` and `defaultdict` to maintain recent failed attempts for each IP address.
+The implementation uses Python's `defaultdict`, `deque`, and `datetime` modules to track recent authentication attempts.
 
-Detection results represent suspicious activity rather than confirmed attacks.
+Thresholds and time windows can be adjusted when calling the detection function programmatically.
+
+**Important:** An alert indicates suspicious activity, not a confirmed attack.
+
+---
 
 ## Installation
 
 ### Prerequisites
 
-- Python 3 (Python 3.12 is used in CI)
+- Python 3
 - Git
 - A terminal or Git Bash environment
+
+GitHub Actions currently uses Python 3.12 for automated checks.
 
 ### 1. Clone the Repository
 
@@ -120,209 +135,296 @@ cd security-log-analyzer
 
 ### 2. Run the Analyzer
 
-The analyzer currently uses only Python standard-library modules, so no additional runtime packages are required.
+The application uses Python standard-library modules and does not require additional third-party runtime packages.
 
-Run it from the project root:
+From the project root, execute:
 
 ```bash
 python src/analyzer.py
 ```
 
-The script reads the included sample log file and displays failed login statistics and potential brute-force alerts.
+The analyzer reads the included synthetic SSH log file and displays failed authentication statistics and potential brute-force alerts.
+
+---
 
 ## Example Output
-Based on the included synthetic SSH log sample, the analyzer reports four failed login attempts across two source IP addresses.
+
+The included sample log contains four failed authentication attempts across two source IP addresses.
 
 ```text
 === SSH Security Log Analysis ===
 Total Failed Attempts: 4
+192.0.2.10: 3 failed attempts
+203.0.113.15: 1 failed attempts
 
 === Security Alerts ===
 [ALERT] Possible SSH brute-force: 192.0.2.10 - 3 failed attempts
 ```
 
-The sample IP addresses belong to documentation address ranges and do not represent real attackers.
-The project uses Python's built-in `unittest` framework.
+The sample IP addresses belong to reserved documentation ranges and do not represent real attackers.
 
-Current tests cover:
+---
 
-- Counting failed login attempts.
-- Excluding successful authentication events.
-- Detecting repeated failures within the configured time window.
-- Avoiding alerts when failures occur outside the configured time window.
+## Automated Testing
 
-Run tests locally:
+The project uses Python's built-in `unittest` framework to validate its implemented functionality.
+
+Current automated tests cover:
+
+1. Counting failed SSH login attempts.
+2. Excluding successful authentication events.
+3. Detecting repeated failures within the configured time window.
+4. Avoiding alerts when failures occur outside the configured time window.
+
+Run all unit tests locally:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions also executes these tests automatically for pull requests targeting `main` and pushes to `main`.
+The same unit tests run automatically through GitHub Actions on pull requests targeting `main` and pushes to `main`.
+
+---
 
 ## CI/CD and Security Scanning
 
-The project uses GitHub Actions to automate testing and security checks.
+The project uses GitHub Actions to integrate automated testing and security checks into the development workflow.
 
-Four CI jobs are configured:
+Four CI jobs are configured across two workflow files:
 
 | Check | Tool | Purpose |
 |-------|------|---------|
-| Unit Tests | Python unittest | Validate implemented functionality |
+| Unit Tests | Python unittest | Validate implemented application behavior |
 | SAST | Bandit | Identify potential security issues in Python source code |
-| Secrets Scanning | Gitleaks | Detect possible exposed secrets |
+| Secrets Scanning | Gitleaks | Detect potential secrets committed to Git history |
 | SCA | pip-audit | Identify known vulnerabilities in declared development dependencies |
 
-The jobs execute through GitHub Actions when a pull request targets `main` or changes are pushed to `main`.
+### CI Workflow
 
-### Static Application Security Testing
+```text
+Developer
+    |
+    v
+Feature Branch
+    |
+    v
+Pull Request to main
+    |
+    +------------------------+
+    |                        |
+    v                        v
+Python Unit Tests        Security Scans
+    |                        |
+    |                  +-----+-----+
+    |                  |     |     |
+    |                  v     v     v
+    |                SAST  Secrets SCA
+    |                  |     |     |
+    +------------------+-----+-----+
+                       |
+                       v
+              Required CI Checks
+                       |
+                       v
+               Branch Protection
+                       |
+                       v
+                 Merge to main
+```
 
-Bandit analyzes the Python source code for potential security issues.
+The checks run automatically when a pull request targets `main` or changes are pushed to `main`.
 
-Run locally after installing the development requirements:
+### 1. Static Application Security Testing (SAST)
+
+Bandit scans Python source code for patterns associated with potential security vulnerabilities.
+
+Install the declared development requirements:
 
 ```bash
 python -m pip install -r requirements-dev.txt
+```
+
+Run Bandit locally:
+
+```bash
 python -m bandit -r src
 ```
 
-### Secrets Scanning
+The `-r` option enables recursive scanning of the specified directory.
 
-Gitleaks scans Git history for potential secrets and credentials.
+**Security objective:** Identify potential security issues early in the development lifecycle.
 
-The CI workflow uses the Gitleaks GitHub Action with repository history available for scanning.
+### 2. Secrets Scanning
 
-Secrets detection helps reduce the risk of accidentally committing sensitive information, but it does not replace proper secrets management.
+Gitleaks scans Git history for potential exposed credentials, API keys, tokens, and other sensitive information.
 
-### Software Composition Analysis
+The CI workflow uses the Gitleaks GitHub Action with full repository history available for scanning.
 
-The project uses pip-audit to identify known vulnerabilities affecting declared Python development dependencies.
+**Security objective:** Reduce the risk of accidentally exposing sensitive information through version control.
 
-Install the audit tool locally:
+Secrets scanning complements secure credential handling and does not replace proper secrets management.
+
+### 3. Software Composition Analysis (SCA)
+
+The project uses pip-audit to check declared Python development dependencies for known vulnerabilities.
+
+The analyzer itself currently has no third-party runtime dependencies.
+
+The `requirements-dev.txt` file declares Bandit as a development security dependency.
+
+Install pip-audit locally:
 
 ```bash
 python -m pip install pip-audit==2.10.1
 ```
 
-Run the dependency scan:
+Run a dependency audit:
 
 ```bash
 python -m pip_audit -r requirements-dev.txt
 ```
-The development requirements include Bandit, and pip-audit checks the declared dependency and its resolved dependency tree.
+
+The audit evaluates the declared development dependency and its resolved dependency tree.
+
+**Security objective:** Identify known vulnerabilities in third-party dependencies before changes are merged.
+
+A successful audit indicates that no known vulnerabilities were identified in the audited dependencies at the time of scanning. It does not guarantee that all dependencies are free from vulnerabilities.
+
+---
 
 ## Branch Protection and Security Gates
 
 The `main` branch is protected using a GitHub Ruleset.
 
-The protection configuration includes:
+The branch protection configuration includes:
+
+- Pull requests required before merging.
+- Required CI status checks.
 - Prevention of force pushes.
 - Protection against branch deletion.
 - Resolution of review conversations before merging.
 - Validation against the latest target branch state.
 
-These controls help prevent changes from being merged before required checks have passed.
-Branch protection was tested using a dedicated temporary branch containing an intentionally failing unit test.
+These controls help prevent unverified changes from being merged into the protected branch.
+
+### Required Security Checks
+
+The project uses the following CI checks:
+
+- Python Tests
+- Bandit SAST
+- Gitleaks Secrets Scan
+- pip-audit SCA
+
+The project's GitHub Ruleset determines which checks must pass before a pull request can be merged.
+
+### Security Gate Verification
+
+Branch protection was tested using a dedicated temporary feature branch containing an intentionally failing Python unit test.
 
 During verification:
 
-- The Python unit test failed as expected.
-- Bandit SAST passed.
-- Gitleaks Secrets Scan passed.
-- GitHub disabled the pull request merge action.
+1. A temporary test branch was created.
+2. An intentionally failing unit test was committed.
+3. A pull request was opened against `main`.
+4. The Python unit test failed as expected.
+5. Bandit SAST passed.
+6. Gitleaks Secrets Scan passed.
+7. GitHub blocked the pull request from being merged.
 
-The test demonstrated that a failing required status check could block merging into the protected branch.
+This demonstrated that a failing required CI check could prevent changes from reaching the protected branch.
 
-The temporary test branch was subsequently removed without merging the intentionally failing test into `main`.
+The experimental pull request was closed, and the temporary test branch was deleted without merging the failing test into `main`.
+
+---
 
 ## Security Considerations
 
-This project demonstrates security practices across the software development lifecycle.
+This project demonstrates several security practices across the Secure Software Development Lifecycle (Secure SDLC).
 
-Implemented controls include:
+Implemented security controls include:
 
 - Automated functional testing.
-- Static source code security scanning.
+- Static application security testing.
 - Git history secrets scanning.
-- Known dependency vulnerability auditing.
+- Known dependency vulnerability scanning.
 - Protected branch workflows.
 - Required CI validation before merging.
 
-Security scans complement manual code review and security testing. Passing the configured checks does not guarantee the absence of vulnerabilities.
+These controls support a shift-left security approach by identifying potential issues during development rather than relying exclusively on testing after deployment.
+
+Automated tools complement manual security review and testing.
+
+**Passing security checks does not guarantee that an application is secure.**
+
+---
 
 ## Current Limitations
 
-The analyzer is an educational implementation with known limitations:
+The analyzer is an educational implementation with the following known limitations:
 
-- Supports the provided SSH log format, not every SSH authentication log format.
-- Expects log entries to be chronologically ordered.
+- Supports the provided SSH log format rather than every SSH authentication log format.
+- Assumes log entries are chronologically ordered.
 - Does not fully handle year boundaries or time zones.
-- Uses simplified IPv4 extraction without comprehensive address validation.
+- Uses simplified IPv4 extraction without comprehensive IP address validation.
 - Does not currently support IPv6 detection.
 - Generates at most one alert per source IP during an analysis run.
-- Uses terminal-based output rather than structured reports.
+- Uses terminal-based output rather than structured security reports.
 - Has limited automated test coverage.
-- Uses synthetic log data for demonstration and testing.
-- Does not provide production-ready alerting, monitoring, or incident response integration.
+- Uses synthetic log data for testing and demonstration.
+- Does not provide production-ready alerting or incident response capabilities.
+- Does not currently integrate with centralized logging or SIEM platforms.
+
+These limitations should be addressed and evaluated before considering the analyzer for real-world monitoring.
+
+---
 
 ## Future Improvements
 
-Potential improvements include:
+Potential future enhancements include:
 
-- More robust SSH log parsing and timestamp handling.
-- IPv6 address support.
+- More robust SSH log parsing.
+- Improved timestamp and year-boundary handling.
+- IPv6 support.
+- Command-line arguments for custom input files and detection settings.
 - Structured JSON security reports.
-- Command-line arguments for custom log files.
 - Expanded unit tests and edge-case coverage.
-- Improved detection logic and alert management.
-- Integration with centralized logging or SIEM platforms.
-- Additional dependency and security policy controls.
+- Improved alert generation and management.
+- Integration with centralized logging platforms.
+- SIEM integration.
+- Additional security policy and dependency controls.
+
+---
 
 ## Learning Outcomes
 
-This project demonstrates hands-on experience with:
+This project provided practical experience with:
 
-- Git branching and merging.
-- Pull request workflows.
+- Git fundamentals and branching workflows.
+- Pull requests, merging, and version control.
 - GitHub Actions CI.
-- Python automation.
+- Python-based security log analysis.
+- Basic SSH brute-force detection.
 - Automated unit testing.
-- Security log analysis fundamentals.
-- Basic brute-force detection.
-- SAST integration.
-- Secrets scanning.
-- Software Composition Analysis.
-- Branch protection and CI enforcement.
+- SAST integration using Bandit.
+- Secrets scanning using Gitleaks.
+- Software Composition Analysis using pip-audit.
+- Branch protection and required CI checks.
+- Security gate testing and verification.
+- Technical documentation for GitHub projects.
 
-The focus is on understanding how security controls can be integrated into a software development workflow rather than treating security testing as a separate final step.
+The project emphasizes integrating security into the development workflow rather than treating security as a separate final testing phase.
+
+---
 
 ## Disclaimer
 
 This project is intended for educational and demonstration purposes.
 
-Detection results should be investigated before concluding that malicious activity has occurred.
+Detection results should be investigated before classifying activity as malicious.
 
-The tool has not been validated for production security monitoring.
+The analyzer has not been validated for production security monitoring.
 
 ---
 
 **Author:** [Abdelrhman Salah](https://github.com/Abdelrhmansalah78)
-
-### Security Gate Verification
-
-
-- Pull requests required before merging.
-- Required CI status checks.
-
-A successful audit indicates that no known vulnerabilities were identified in the audited dependencies at the time of scanning. It does not guarantee that every dependency is secure.
-
-
-The analyzer itself currently has no third-party runtime dependencies.
-
-
-## Automated Testing
-
-
-192.0.2.10: 3 failed attempts
-203.0.113.15: 1 failed attempts
-
-ء
